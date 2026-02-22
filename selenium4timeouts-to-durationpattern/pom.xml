@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OpenRewrite Demo: Selenium 3 to 4 Timeout Migration
+
+  Demonstrates:
+    - Custom two-tier recipe (YAML + Java)
+    - rewrite-maven-plugin configuration
+    - Recipe unit testing (recipe-test profile)
+
+  Usage:
+    mvn install -DskipTests && mvn rewrite:dryRun  # preview
+    mvn install -DskipTests && mvn rewrite:run     # apply
+    mvn test                                        # integration tests
+    mvn test -Precipe-test                          # recipe tests
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
@@ -16,21 +30,31 @@
     </properties>
 
     <dependencies>
-        <!-- Selenium 3 (the thing we're migrating FROM) -->
+        <!-- Selenium 3 - intentionally old version to demonstrate migration
+             After recipe: upgrade to 4.x -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
             <version>3.141.59</version>
         </dependency>
 
-        <!-- WebDriverManager for automatic driver binary management -->
+        <!-- WebDriverManager - auto-downloads ChromeDriver -->
         <dependency>
             <groupId>io.github.bonigarcia</groupId>
             <artifactId>webdrivermanager</artifactId>
             <version>6.3.3</version>
         </dependency>
 
-        <!-- JUnit 5 -->
+        <!-- OpenRewrite - needed to compile custom recipe
+             Provides: Recipe, JavaIsoVisitor, JavaTemplate, LST -->
+        <dependency>
+            <groupId>org.openrewrite</groupId>
+            <artifactId>rewrite-java</artifactId>
+            <version>8.73.2</version>
+        </dependency>
+
+        <!-- JUnit 5 for integration tests
+             Recipe tests use recipe-test profile with rewrite-test -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -41,21 +65,31 @@
 
     <build>
         <plugins>
-            <!-- OpenRewrite Maven Plugin -->
+            <!-- OpenRewrite Maven Plugin
+
+                 Why "mvn install" required first:
+                   Plugin loads recipes from its own classpath (not project classpath)
+                   Must build + install JAR to ~/.m2 before plugin can find recipe classes
+
+                 Configuration:
+                   activeRecipes: recipe ID from rewrite.yml
+                   recipeArtifactCoordinates: loads project JAR from local Maven repo
+            -->
             <plugin>
                 <groupId>org.openrewrite.maven</groupId>
                 <artifactId>rewrite-maven-plugin</artifactId>
                 <version>6.29.0</version>
                 <configuration>
                     <activeRecipes>
-                        <recipe>org.openrewrite.java.testing.selenium.UpgradeSelenium4Java</recipe>
+                        <recipe>dev.christianbaumann.UpgradeSelenium4Timeouts</recipe>
                     </activeRecipes>
+                    <recipeArtifactCoordinates>dev.christianbaumann:selenium4timeouts-to-durationpattern:1.0-SNAPSHOT</recipeArtifactCoordinates>
                 </configuration>
                 <dependencies>
                     <dependency>
-                        <groupId>org.openrewrite.recipe</groupId>
-                        <artifactId>rewrite-testing-frameworks</artifactId>
-                        <version>3.27.0</version>
+                        <groupId>org.openrewrite</groupId>
+                        <artifactId>rewrite-java</artifactId>
+                        <version>8.73.2</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -63,31 +97,41 @@
     </build>
 
     <profiles>
+        <!-- Recipe test profile - for SeleniumTimeoutRecipeTest.java
+
+             Separate profile because:
+               - Needs rewrite-test + rewrite-java-17
+               - Conflicts with Selenium 3's old byte-buddy (1.8.15)
+               - Not needed in main build
+
+             Activation: mvn test -Precipe-test
+        -->
         <profile>
             <id>recipe-test</id>
             <dependencies>
+                <!-- RewriteTest framework
+                     Provides: RewriteTest, RecipeSpec, rewriteRun() -->
                 <dependency>
                     <groupId>org.openrewrite</groupId>
                     <artifactId>rewrite-test</artifactId>
                     <version>8.73.2</version>
                     <scope>test</scope>
                 </dependency>
-                <dependency>
-                    <groupId>org.openrewrite</groupId>
-                    <artifactId>rewrite-java</artifactId>
-                    <version>8.73.2</version>
-                    <scope>test</scope>
-                </dependency>
+
+                <!-- Java 17 parser for LST generation from test strings -->
                 <dependency>
                     <groupId>org.openrewrite</groupId>
                     <artifactId>rewrite-java-17</artifactId>
                     <version>8.73.2</version>
                     <scope>test</scope>
                 </dependency>
+
+                <!-- Override Selenium 3's byte-buddy 1.8.15 → 1.18.3
+                     AssertJ (in rewrite-test) requires 1.18.3+ -->
                 <dependency>
-                    <groupId>org.openrewrite.recipe</groupId>
-                    <artifactId>rewrite-testing-frameworks</artifactId>
-                    <version>3.27.0</version>
+                    <groupId>net.bytebuddy</groupId>
+                    <artifactId>byte-buddy</artifactId>
+                    <version>1.18.3</version>
                     <scope>test</scope>
                 </dependency>
             </dependencies>

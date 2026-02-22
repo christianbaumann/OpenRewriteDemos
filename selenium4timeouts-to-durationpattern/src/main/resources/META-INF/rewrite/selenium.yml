@@ -1,0 +1,22 @@
+# Classpath copy of rewrite.yml for recipe unit tests
+#
+# Why two copies:
+#   rewrite.yml (root): for rewrite-maven-plugin
+#   This file: for RewriteTest.recipeFromResource()
+#
+# See rewrite.yml for full documentation
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.christianbaumann.UpgradeSelenium4Timeouts
+displayName: Upgrade Selenium 4 Timeouts to Duration API
+description: >-
+  Migrates Selenium 3 timeout APIs (long + TimeUnit) to the Selenium 4
+  Duration-based API.
+recipeList:
+  # Tier 2 (Java): Rewrites arguments (long, TimeUnit) → Duration.ofSeconds(...)
+  - dev.christianbaumann.rewrite.RewriteSeleniumTimeoutArguments
+
+  # Built-in: Renames setScriptTimeout → scriptTimeout
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: "org.openqa.selenium.WebDriver.Timeouts setScriptTimeout(..)"
+      newMethodName: scriptTimeout

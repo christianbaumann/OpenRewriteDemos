@@ -6,8 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is an OpenRewrite demo project (Demo Path B from the talk) that migrates Selenium 3 timeout APIs (using `long` + `TimeUnit`) to the Selenium 4 `Duration`-based API using a **custom two-tier recipe**.
 
-Note: `org.openrewrite.java.testing.selenium.UpgradeSelenium4Java` does not exist in `rewrite-testing-frameworks`. This project implements the recipe itself as a learning example.
-
 Specific transformations demonstrated:
 - `implicitlyWait(10, TimeUnit.SECONDS)` → `implicitlyWait(Duration.ofSeconds(10))`
 - `pageLoadTimeout(30, TimeUnit.SECONDS)` → `pageLoadTimeout(Duration.ofSeconds(30))`
@@ -17,18 +15,20 @@ Specific transformations demonstrated:
 ## Commands
 
 ```bash
-# Run the OpenRewrite migration recipe (modifies source files in-place)
-mvn rewrite:run
-
-# Preview what the recipe would change without applying
-mvn rewrite:dryRun
+# Run OpenRewrite recipe unit tests (verifies recipe transforms code correctly)
+mvn test -Precipe-test
 
 # Run Selenium integration tests (requires Chrome; uses headless mode)
 mvn test
 
-# Run OpenRewrite recipe unit tests (verifies recipe transforms code correctly)
-mvn test -Precipe-test
+# Preview what the recipe would change without applying
+mvn install -DskipTests && mvn rewrite:dryRun
+
+# Run the OpenRewrite migration recipe (modifies source files in-place)
+mvn install -DskipTests && mvn rewrite:run
 ```
+
+The `mvn install -DskipTests` step is required before `rewrite:run`/`rewrite:dryRun` because the rewrite-maven-plugin loads Java recipe classes from its own classpath. The project's compiled JAR must be installed to the local Maven repository first so the plugin can discover it via `recipeArtifactCoordinates`.
 
 ## Architecture
 
@@ -37,14 +37,13 @@ mvn test -Precipe-test
 The custom recipe uses both recipe tiers to illustrate where each applies:
 
 **Tier 1 — YAML recipe (declarative)**
-`src/main/resources/META-INF/rewrite/selenium.yml`
+`rewrite.yml` (project root, for the plugin) and `src/main/resources/META-INF/rewrite/selenium.yml` (classpath, for tests)
 
-Composes built-in OpenRewrite recipes:
+Composes built-in and custom recipes:
+- `dev.christianbaumann.rewrite.RewriteSeleniumTimeoutArguments` — Tier 2 Java recipe for argument rewriting
 - `org.openrewrite.java.ChangeMethodName` — renames `setScriptTimeout` → `scriptTimeout`
-- `org.openrewrite.java.AddImport` — adds `import java.time.Duration`
-- References the Tier 2 Java recipe for argument rewriting
 
-This file defines the recipe ID that `pom.xml` references.
+Import management (`java.time.Duration` added, `java.util.concurrent.TimeUnit` removed) is handled by the Java recipe via `maybeAddImport`/`maybeRemoveImport`.
 
 **Tier 2 — Java recipe (imperative)**
 `src/main/java/dev/christianbaumann/rewrite/RewriteSeleniumTimeoutArguments.java`
@@ -57,20 +56,21 @@ A `Recipe` subclass with a `JavaIsoVisitor` that uses `JavaTemplate` to rewrite 
 
 **`SeleniumTimeoutRecipeTest.java`** — Recipe verification tests. Uses the OpenRewrite `RewriteTest` framework to assert that the recipe correctly transforms before/after Java code snippets. These tests are only compiled/run with the `recipe-test` Maven profile because they require `rewrite-test`, `rewrite-java`, and `rewrite-java-17` dependencies. The recipe is loaded from `src/main/resources/META-INF/rewrite/selenium.yml` on the classpath.
 
-The `recipe-test` profile adds OpenRewrite test framework dependencies without polluting the default build.
+The `recipe-test` profile also overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 (which ships byte-buddy 1.8.15) and AssertJ (which requires 1.18.3+).
 
 ### File Map
 
 ```
+rewrite.yml                                  ← Tier 1: YAML recipe (for rewrite-maven-plugin)
 src/
   main/
     java/dev/christianbaumann/rewrite/
       RewriteSeleniumTimeoutArguments.java   ← Tier 2: Java recipe (argument rewriting)
     resources/META-INF/rewrite/
-      selenium.yml                           ← Tier 1: YAML recipe (composition)
+      selenium.yml                           ← Tier 1: YAML recipe (for tests, same content)
   test/
     java/dev/christianbaumann/
       SeleniumTimeoutTest.java               ← migration target (Selenium 3 patterns)
       SeleniumTimeoutRecipeTest.java         ← recipe unit tests (RewriteTest)
-pom.xml                                      ← recipe ID + rewrite-java plugin dependency
+pom.xml                                      ← recipe ID + dependencies + recipeArtifactCoordinates
 ```
