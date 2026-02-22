@@ -1,0 +1,138 @@
+package dev.christianbaumann;
+
+import org.junit.jupiter.api.Test;
+import org.openrewrite.java.JavaParser;
+import org.openrewrite.test.RecipeSpec;
+import org.openrewrite.test.RewriteTest;
+
+import static org.openrewrite.java.Assertions.java;
+
+class SeleniumTimeoutRecipeTest implements RewriteTest {
+
+    @Override
+    public void defaults(RecipeSpec spec) {
+        spec.recipeFromResource(
+                        "/META-INF/rewrite/selenium.yml",
+                        "org.openrewrite.java.testing.selenium.UpgradeSelenium4Java"
+                )
+                .parser(JavaParser.fromJavaVersion()
+                        .classpath("selenium-api", "selenium-support", "selenium-chrome-driver"));
+    }
+
+    @Test
+    void migratesImplicitlyWaitToDuration() {
+        rewriteRun(
+                java(
+                        """
+                        import org.openqa.selenium.WebDriver;
+                        import java.util.concurrent.TimeUnit;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().implicitlyWait(10, TimeUnit.SECONDS);
+                            }
+                        }
+                        """,
+                        """
+                        import org.openqa.selenium.WebDriver;
+
+                        import java.time.Duration;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
+                            }
+                        }
+                        """
+                )
+        );
+    }
+
+    @Test
+    void migratesPageLoadTimeoutTouration() {
+        rewriteRun(
+                java(
+                        """
+                        import org.openqa.selenium.WebDriver;
+                        import java.util.concurrent.TimeUnit;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().pageLoadTimeout(30, TimeUnit.SECONDS);
+                            }
+                        }
+                        """,
+                        """
+                        import org.openqa.selenium.WebDriver;
+
+                        import java.time.Duration;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(30));
+                            }
+                        }
+                        """
+                )
+        );
+    }
+
+    @Test
+    void migratesSetScriptTimeoutTouration() {
+        rewriteRun(
+                java(
+                        """
+                        import org.openqa.selenium.WebDriver;
+                        import java.util.concurrent.TimeUnit;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().setScriptTimeout(15, TimeUnit.SECONDS);
+                            }
+                        }
+                        """,
+                        """
+                        import org.openqa.selenium.WebDriver;
+
+                        import java.time.Duration;
+
+                        public class TimeoutTest {
+                            void configure(WebDriver driver) {
+                                driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(15));
+                            }
+                        }
+                        """
+                )
+        );
+    }
+
+    @Test
+    void migratesWebDriverWaitConstructor() {
+        rewriteRun(
+                java(
+                        """
+                        import org.openqa.selenium.WebDriver;
+                        import org.openqa.selenium.support.ui.WebDriverWait;
+
+                        public class WaitTest {
+                            void waitForSomething(WebDriver driver) {
+                                WebDriverWait wait = new WebDriverWait(driver, 10);
+                            }
+                        }
+                        """,
+                        """
+                        import org.openqa.selenium.WebDriver;
+                        import org.openqa.selenium.support.ui.WebDriverWait;
+
+                        import java.time.Duration;
+
+                        public class WaitTest {
+                            void waitForSomething(WebDriver driver) {
+                                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                            }
+                        }
+                        """
+                )
+        );
+    }
+}
