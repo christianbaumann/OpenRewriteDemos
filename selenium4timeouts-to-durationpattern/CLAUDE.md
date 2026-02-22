@@ -42,6 +42,7 @@ The custom recipe uses both recipe tiers to illustrate where each applies:
 Composes built-in and custom recipes:
 - `dev.christianbaumann.rewrite.RewriteSeleniumTimeoutArguments` — Tier 2 Java recipe for argument rewriting
 - `org.openrewrite.java.ChangeMethodName` — renames `setScriptTimeout` → `scriptTimeout`
+- `org.openrewrite.maven.UpgradeDependencyVersion` — upgrades `selenium-java` from 3.x to 4.x
 
 Import management (`java.time.Duration` added, `java.util.concurrent.TimeUnit` removed) is handled by the Java recipe via `maybeAddImport`/`maybeRemoveImport`.
 
@@ -56,7 +57,7 @@ A `Recipe` subclass with a `JavaIsoVisitor` that uses `JavaTemplate` to rewrite 
 
 **`SeleniumTimeoutRecipeTest.java`** — Recipe verification tests. Uses the OpenRewrite `RewriteTest` framework to assert that the recipe correctly transforms before/after Java code snippets. These tests are only compiled/run with the `recipe-test` Maven profile because they require `rewrite-test`, `rewrite-java`, and `rewrite-java-17` dependencies. The recipe is loaded from `src/main/resources/META-INF/rewrite/selenium.yml` on the classpath.
 
-The `recipe-test` profile also overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 (which ships byte-buddy 1.8.15) and AssertJ (which requires 1.18.3+).
+The `recipe-test` profile also adds `rewrite-maven` (for `UpgradeDependencyVersion` recipe validation) and overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 (which ships byte-buddy 1.8.15) and AssertJ (which requires 1.18.3+).
 
 ## Workflow
 

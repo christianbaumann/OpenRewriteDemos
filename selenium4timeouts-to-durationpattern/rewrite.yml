@@ -30,3 +30,9 @@ recipeList:
   - org.openrewrite.java.ChangeMethodName:
       methodPattern: "org.openqa.selenium.WebDriver.Timeouts setScriptTimeout(..)"
       newMethodName: scriptTimeout
+
+  # Built-in: Upgrades Selenium dependency from 3.x to 4.x
+  - org.openrewrite.maven.UpgradeDependencyVersion:
+      groupId: org.seleniumhq.selenium
+      artifactId: selenium-java
+      newVersion: 4.27.0

@@ -30,6 +30,7 @@ The recipe uses a **two-tier design** to show both ways of writing OpenRewrite r
 
 **Tier 1 (YAML)** &mdash; `rewrite.yml` composes built-in and custom recipes declaratively:
 - Renames `setScriptTimeout` to `scriptTimeout` via `ChangeMethodName`
+- Upgrades the `selenium-java` Maven dependency from 3.x to 4.x via `UpgradeDependencyVersion`
 - Delegates argument rewriting to the Tier 2 Java recipe
 
 **Tier 2 (Java)** &mdash; `RewriteSeleniumTimeoutArguments.java` uses `JavaIsoVisitor` + `JavaTemplate` to rewrite method arguments from `(long, TimeUnit)` to `(Duration.ofSeconds(...))`. This structural transformation cannot be expressed in YAML alone.
