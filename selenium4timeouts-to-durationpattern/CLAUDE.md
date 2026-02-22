@@ -58,6 +58,10 @@ A `Recipe` subclass with a `JavaIsoVisitor` that uses `JavaTemplate` to rewrite 
 
 The `recipe-test` profile also overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 (which ships byte-buddy 1.8.15) and AssertJ (which requires 1.18.3+).
 
+## Workflow
+
+At the end of every change or task, run `mvn test`. If any tests fail, fix the issues and run `mvn test` again until all tests pass.
+
 ### File Map
 
 ```

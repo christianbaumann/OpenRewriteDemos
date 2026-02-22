@@ -65,6 +65,18 @@
 
     <build>
         <plugins>
+            <!-- Exclude recipe test from default build; only compiled in recipe-test profile -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <testExcludes>
+                        <testExclude>**/SeleniumTimeoutRecipeTest.java</testExclude>
+                    </testExcludes>
+                </configuration>
+            </plugin>
+
             <!-- OpenRewrite Maven Plugin
 
                  Why "mvn install" required first:
@@ -108,6 +120,18 @@
         -->
         <profile>
             <id>recipe-test</id>
+            <build>
+                <plugins>
+                    <!-- Override default exclusion so SeleniumTimeoutRecipeTest.java is compiled -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <testExcludes/>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
             <dependencies>
                 <!-- RewriteTest framework
                      Provides: RewriteTest, RecipeSpec, rewriteRun() -->
