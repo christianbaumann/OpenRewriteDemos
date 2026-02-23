@@ -25,4 +25,4 @@ recipeList:
   - org.openrewrite.maven.UpgradeDependencyVersion:
       groupId: org.seleniumhq.selenium
       artifactId: selenium-java
-      newVersion: 4.27.0
+      newVersion: 4.41.0
