@@ -12,11 +12,11 @@ This repository contains three independent OpenRewrite demo projects used for co
 
 Each project is self-contained with its own build system, dependencies, and CLAUDE.md with project-specific details.
 
-### openrewrite-junit4-to-junit5 (Maven, Java 17)
+### junit4-to-junit5 (Maven, Java 17)
 Uses a **built-in** OpenRewrite recipe to migrate JUnit 4 → JUnit 5.
 
 ```bash
-cd openrewrite-junit4-to-junit5
+cd junit4-to-junit5
 mvn test                          # Run JUnit 4 tests
 mvn test -Precipe-test            # Run recipe verification tests
 mvn rewrite:dryRun                # Preview migration (output in target/rewrite/rewrite.patch)
