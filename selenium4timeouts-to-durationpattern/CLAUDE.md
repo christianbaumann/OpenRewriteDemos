@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Purpose
 
-This is an OpenRewrite demo project (Demo Path B from the talk) that migrates Selenium 3 timeout APIs (using `long` + `TimeUnit`) to the Selenium 4 `Duration`-based API using a **custom two-tier recipe**.
+This is an OpenRewrite demo that migrates Selenium 3 timeout APIs (`long` + `TimeUnit`) to the Selenium 4 `Duration`-based API using a **custom two-tier recipe** (YAML declarative + Java imperative).
 
-Specific transformations demonstrated:
+Transformations demonstrated:
 - `implicitlyWait(10, TimeUnit.SECONDS)` → `implicitlyWait(Duration.ofSeconds(10))`
 - `pageLoadTimeout(30, TimeUnit.SECONDS)` → `pageLoadTimeout(Duration.ofSeconds(30))`
 - `setScriptTimeout(15, TimeUnit.SECONDS)` → `scriptTimeout(Duration.ofSeconds(15))`
@@ -15,26 +15,24 @@ Specific transformations demonstrated:
 ## Commands
 
 ```bash
-# Run OpenRewrite recipe unit tests (verifies recipe transforms code correctly)
+# Run recipe verification tests
 mvn test -Precipe-test
 
 # Run Selenium integration tests (requires Chrome; uses headless mode)
 mvn test
 
-# Preview what the recipe would change without applying
+# Preview migration
 mvn install -DskipTests && mvn rewrite:dryRun
 
-# Run the OpenRewrite migration recipe (modifies source files in-place)
+# Apply migration
 mvn install -DskipTests && mvn rewrite:run
 ```
 
-The `mvn install -DskipTests` step is required before `rewrite:run`/`rewrite:dryRun` because the rewrite-maven-plugin loads Java recipe classes from its own classpath. The project's compiled JAR must be installed to the local Maven repository first so the plugin can discover it via `recipeArtifactCoordinates`.
+`mvn install -DskipTests` is required before `rewrite:run`/`rewrite:dryRun` because the plugin loads custom recipe classes from the local Maven repository.
 
 ## Architecture
 
 ### Two-Tier Recipe Design
-
-The custom recipe uses both recipe tiers to illustrate where each applies:
 
 **Tier 1 — YAML recipe (declarative)**
 `rewrite.yml` (project root, for the plugin) and `src/main/resources/META-INF/rewrite/selenium.yml` (classpath, for tests)
@@ -51,19 +49,12 @@ Import management (`java.time.Duration` added, `java.util.concurrent.TimeUnit` r
 
 A `Recipe` subclass with a `JavaIsoVisitor` that uses `JavaTemplate` to rewrite method-call arguments. Handles the structural change from two arguments (`long`, `TimeUnit`) to one (`Duration.ofSeconds(...)`), which cannot be expressed in YAML alone.
 
-### Test Files
+### Maven Profiles
 
-**`SeleniumTimeoutTest.java`** — The migration target. Contains real Selenium 3 API patterns (using `TimeUnit`) that `mvn rewrite:run` will transform in-place to Selenium 4 `Duration` syntax.
+- **Default** (no profile): Runs `SeleniumTimeoutTest` with Selenium 3.
+- **`recipe-test`**: Adds OpenRewrite test libraries (`rewrite-test`, `rewrite-java`, `rewrite-java-17`, `rewrite-maven`); runs `SeleniumTimeoutRecipeTest`. Overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 and AssertJ.
 
-**`SeleniumTimeoutRecipeTest.java`** — Recipe verification tests. Uses the OpenRewrite `RewriteTest` framework to assert that the recipe correctly transforms before/after Java code snippets. These tests are only compiled/run with the `recipe-test` Maven profile because they require `rewrite-test`, `rewrite-java`, and `rewrite-java-17` dependencies. The recipe is loaded from `src/main/resources/META-INF/rewrite/selenium.yml` on the classpath.
-
-The `recipe-test` profile also adds `rewrite-maven` (for `UpgradeDependencyVersion` recipe validation) and overrides `byte-buddy` to 1.18.3 to resolve a version conflict between Selenium 3 (which ships byte-buddy 1.8.15) and AssertJ (which requires 1.18.3+).
-
-## Workflow
-
-At the end of every change or task, run `mvn test`. If any tests fail, fix the issues and run `mvn test` again until all tests pass.
-
-### File Map
+## File Map
 
 ```
 rewrite.yml                                  ← Tier 1: YAML recipe (for rewrite-maven-plugin)
@@ -76,6 +67,10 @@ src/
   test/
     java/dev/christianbaumann/
       SeleniumTimeoutTest.java               ← migration target (Selenium 3 patterns)
-      SeleniumTimeoutRecipeTest.java         ← recipe unit tests (RewriteTest)
-pom.xml                                      ← recipe ID + dependencies + recipeArtifactCoordinates
+      SeleniumTimeoutRecipeTest.java         ← recipe verification tests (RewriteTest)
+pom.xml                                      ← recipe ID + dependencies + Maven profiles
 ```
+
+## Workflow
+
+At the end of every change or task, run `mvn test`. If any tests fail, fix the issues and run `mvn test` again until all tests pass.

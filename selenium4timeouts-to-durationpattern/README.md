@@ -1,6 +1,6 @@
 # Selenium 3 → 4 Timeout Migration with OpenRewrite
 
-A custom OpenRewrite recipe that migrates Selenium 3 timeout APIs (`long` + `TimeUnit`) to the Selenium 4 `Duration`-based API.
+A custom two-tier recipe (YAML + Java) that migrates Selenium 3 timeout APIs (`long` + `TimeUnit`) to the Selenium 4 `Duration`-based API.
 
 ## Transformations
 
@@ -14,38 +14,39 @@ A custom OpenRewrite recipe that migrates Selenium 3 timeout APIs (`long` + `Tim
 ## Quick Start
 
 ```bash
-# Run recipe unit tests
+# Run recipe verification tests
 mvn test -Precipe-test
 
-# Preview changes without applying
+# Run Selenium integration tests (requires Chrome)
+mvn test
+
+# Preview changes
 mvn install -DskipTests && mvn rewrite:dryRun
 
-# Apply the migration
+# Apply migration
 mvn install -DskipTests && mvn rewrite:run
 ```
 
+`mvn install` is required before `rewrite:run`/`rewrite:dryRun` because the plugin loads custom recipe classes from the local Maven repository.
+
 ## How It Works
 
-The recipe uses a **two-tier design** to show both ways of writing OpenRewrite recipes:
+Two-tier recipe design:
 
-**Tier 1 (YAML)** &mdash; `rewrite.yml` composes built-in and custom recipes declaratively:
-- Renames `setScriptTimeout` to `scriptTimeout` via `ChangeMethodName`
-- Upgrades the `selenium-java` Maven dependency from 3.x to 4.x via `UpgradeDependencyVersion`
-- Delegates argument rewriting to the Tier 2 Java recipe
-
-**Tier 2 (Java)** &mdash; `RewriteSeleniumTimeoutArguments.java` uses `JavaIsoVisitor` + `JavaTemplate` to rewrite method arguments from `(long, TimeUnit)` to `(Duration.ofSeconds(...))`. This structural transformation cannot be expressed in YAML alone.
+- **Tier 1 (YAML)** — `rewrite.yml` composes built-in and custom recipes: renames `setScriptTimeout` → `scriptTimeout`, upgrades `selenium-java` 3.x → 4.x, delegates argument rewriting to Tier 2
+- **Tier 2 (Java)** — `RewriteSeleniumTimeoutArguments.java` uses `JavaIsoVisitor` + `JavaTemplate` to rewrite method arguments from `(long, TimeUnit)` to `(Duration.ofSeconds(...))`. Cannot be expressed in YAML alone.
 
 ## Project Structure
 
 ```
-rewrite.yml                                ← YAML recipe definition (plugin entry point)
+rewrite.yml                                ← YAML recipe (plugin entry point)
 src/main/java/.../rewrite/
   RewriteSeleniumTimeoutArguments.java     ← Java recipe (argument rewriting)
 src/main/resources/META-INF/rewrite/
-  selenium.yml                             ← YAML recipe definition (test entry point)
+  selenium.yml                             ← YAML recipe (test entry point)
 src/test/java/.../
-  SeleniumTimeoutTest.java                 ← Migration target (Selenium 3 code)
-  SeleniumTimeoutRecipeTest.java           ← Recipe unit tests
+  SeleniumTimeoutTest.java                 ← migration target (Selenium 3 code)
+  SeleniumTimeoutRecipeTest.java           ← recipe verification tests
 ```
 
 ## Prerequisites
