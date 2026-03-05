@@ -4,11 +4,11 @@ A custom TypeScript recipe using the `@openrewrite/rewrite` framework to replace
 
 ## Transformations
 
-| Before (ES5) | After (ES6) |
-|---|---|
-| `var x = 1;` (reassigned) | `let x = 1;` |
-| `var y = 1;` (never reassigned) | `const y = 1;` |
-| `for (var i = 0; ...)` | `for (let i = 0; ...)` |
+| Before (ES5)                    | After (ES6)            |
+|---------------------------------|------------------------|
+| `var x = 1;` (reassigned)       | `let x = 1;`           |
+| `var y = 1;` (never reassigned) | `const y = 1;`         |
+| `for (var i = 0; ...)`          | `for (let i = 0; ...)` |
 
 ## Quick Start
 
