@@ -27,6 +27,18 @@
 
     <build>
         <plugins>
+            <!-- Exclude recipe tests from default compilation -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <testExcludes>
+                        <testExclude>**/JUnit4to5MigrationRecipeTest.java</testExclude>
+                    </testExcludes>
+                </configuration>
+            </plugin>
+
             <!-- OpenRewrite Maven Plugin -->
             <plugin>
                 <groupId>org.openrewrite.maven</groupId>
@@ -51,6 +63,19 @@
     <profiles>
         <profile>
             <id>recipe-test</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <testExcludes combine.self="override">
+                                <testExclude>NONE</testExclude>
+                            </testExcludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
             <dependencies>
                 <dependency>
                     <groupId>org.junit.jupiter</groupId>
