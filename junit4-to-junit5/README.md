@@ -4,12 +4,12 @@ Uses the built-in `JUnit4to5Migration` composite recipe to migrate a JUnit 4 tes
 
 ## Transformations
 
-| Before (JUnit 4) | After (JUnit 5) |
-|---|---|
-| `@Before` / `@After` | `@BeforeEach` / `@AfterEach` |
+| Before (JUnit 4)                             | After (JUnit 5)                                  |
+|----------------------------------------------|--------------------------------------------------|
+| `@Before` / `@After`                         | `@BeforeEach` / `@AfterEach`                     |
 | `Assert.assertEquals(msg, expected, actual)` | `Assertions.assertEquals(expected, actual, msg)` |
-| `@Test(expected = Foo.class)` | `assertThrows(Foo.class, () -> {...})` |
-| JUnit 4 imports | JUnit 5 (Jupiter) imports |
+| `@Test(expected = Foo.class)`                | `assertThrows(Foo.class, () -> {...})`           |
+| JUnit 4 imports                              | JUnit 5 (Jupiter) imports                        |
 
 ## Quick Start
 
